@@ -7,6 +7,7 @@ type Cached = {
   imageUrl: string;
   videoUrl: string;
   focus: { x: number; y: number };
+  videoFocusMobile?: { x: number; y: number };
   savedAt: number;
 };
 
@@ -14,6 +15,13 @@ function focusFrom(config: ReleaseCountdown | null) {
   return {
     x: typeof config?.header_image_focus_x === "number" ? config.header_image_focus_x : 50,
     y: typeof config?.header_image_focus_y === "number" ? config.header_image_focus_y : 50,
+  };
+}
+
+function videoFocusMobileFrom(config: ReleaseCountdown | null) {
+  return {
+    x: typeof config?.header_video_focus_mobile_x === "number" ? config.header_video_focus_mobile_x : 50,
+    y: typeof config?.header_video_focus_mobile_y === "number" ? config.header_video_focus_mobile_y : 50,
   };
 }
 
@@ -30,7 +38,7 @@ export function videoUrlFromCountdown(config: ReleaseCountdown | null): string {
 }
 
 export function readHeroCache():
-  | { imageUrl: string; videoUrl: string; focus: { x: number; y: number } }
+  | { imageUrl: string; videoUrl: string; focus: { x: number; y: number }; videoFocusMobile: { x: number; y: number } }
   | null {
   try {
     const raw = sessionStorage.getItem(KEY);
@@ -47,7 +55,12 @@ export function readHeroCache():
       sessionStorage.removeItem(KEY);
       return null;
     }
-    return { imageUrl: data.imageUrl, videoUrl: data.videoUrl, focus: data.focus };
+    return {
+      imageUrl: data.imageUrl,
+      videoUrl: data.videoUrl,
+      focus: data.focus,
+      videoFocusMobile: data.videoFocusMobile ?? { x: 50, y: 50 },
+    };
   } catch {
     return null;
   }
@@ -58,7 +71,7 @@ export function writeHeroCache(config: ReleaseCountdown | null, fallback = ""): 
     const imageUrl = imageUrlFromCountdown(config, fallback);
     const videoUrl = videoUrlFromCountdown(config);
     const focus = focusFrom(config);
-    const payload: Cached = { imageUrl, videoUrl, focus, savedAt: Date.now() };
+    const payload: Cached = { imageUrl, videoUrl, focus, videoFocusMobile: videoFocusMobileFrom(config), savedAt: Date.now() };
     sessionStorage.setItem(KEY, JSON.stringify(payload));
   } catch {
     /* private mode / quota */

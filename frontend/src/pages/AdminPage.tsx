@@ -100,6 +100,8 @@ type HeroImageForm = {
   header_image_focus_y: number;
   header_video_url: string;
   header_video_file_url: string;
+  header_video_focus_mobile_x: number;
+  header_video_focus_mobile_y: number;
 };
 
 function emptyTrackForm(): Record<string, string | number> {
@@ -179,6 +181,8 @@ function emptyHeroImageForm(): HeroImageForm {
     header_image_focus_y: 50,
     header_video_url: "",
     header_video_file_url: "",
+    header_video_focus_mobile_x: 50,
+    header_video_focus_mobile_y: 50,
   };
 }
 
@@ -200,6 +204,8 @@ function heroImageFormFromApi(c: ReleaseCountdown): HeroImageForm {
     header_image_focus_y: typeof c.header_image_focus_y === "number" ? c.header_image_focus_y : 50,
     header_video_url: c.header_video_url || "",
     header_video_file_url: c.header_video_file_url || "",
+    header_video_focus_mobile_x: typeof c.header_video_focus_mobile_x === "number" ? c.header_video_focus_mobile_x : 50,
+    header_video_focus_mobile_y: typeof c.header_video_focus_mobile_y === "number" ? c.header_video_focus_mobile_y : 50,
   };
 }
 
@@ -736,6 +742,8 @@ export function AdminPage() {
     try {
       const updated = await updateHeroHeader({
         header_video_url: heroImageForm.header_video_url.trim(),
+        header_video_focus_mobile_x: heroImageForm.header_video_focus_mobile_x,
+        header_video_focus_mobile_y: heroImageForm.header_video_focus_mobile_y,
         header_video_file: heroVideoFile,
         clear_header_video_file: clearHeroVideoUpload,
         onProgress: setHeroVideoUploadPct,
@@ -1491,6 +1499,24 @@ export function AdminPage() {
                 The video autoplays on the public site. Keep an image set as the fallback.
               </p>
             </div>
+            {heroVideoPreviewUrl && !clearHeroVideoUpload ? (
+              <div className="admin-form__row">
+                <label>Phone focus point</label>
+                <FocalPointEditor
+                  video
+                  phoneOnly
+                  src={heroVideoPreviewUrl}
+                  x={Math.round(heroImageForm.header_video_focus_mobile_x)}
+                  y={Math.round(heroImageForm.header_video_focus_mobile_y)}
+                  onChange={(x, y) =>
+                    setHeroImageForm((f) => ({ ...f, header_video_focus_mobile_x: x, header_video_focus_mobile_y: y }))
+                  }
+                />
+                <p className="admin-form__hint">
+                  Phones show a tall slice of the video. Choose the part that must stay in frame. Wide screens are unchanged.
+                </p>
+              </div>
+            ) : null}
             <div className="admin-page__actions">
               <button
                 type="submit"

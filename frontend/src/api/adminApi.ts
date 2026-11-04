@@ -240,6 +240,8 @@ export async function updateHeroHeader(payload: {
   header_image_file?: File | null;
   clear_header_image_file?: boolean;
   header_video_url?: string;
+  header_video_focus_mobile_x?: number;
+  header_video_focus_mobile_y?: number;
   header_video_file?: File | null;
   clear_header_video_file?: boolean;
   onProgress?: (pct: number) => void;
@@ -251,6 +253,8 @@ export async function updateHeroHeader(payload: {
   if (payload.header_image_focus_x !== undefined) patch.header_image_focus_x = payload.header_image_focus_x;
   if (payload.header_image_focus_y !== undefined) patch.header_image_focus_y = payload.header_image_focus_y;
   if (payload.header_video_url !== undefined) patch.header_video_url = payload.header_video_url;
+  if (payload.header_video_focus_mobile_x !== undefined) patch.header_video_focus_mobile_x = payload.header_video_focus_mobile_x;
+  if (payload.header_video_focus_mobile_y !== undefined) patch.header_video_focus_mobile_y = payload.header_video_focus_mobile_y;
 
   if (payload.clear_header_image_file) patch.header_image_file_url = "";
   if (payload.clear_header_video_file) patch.header_video_file_url = "";

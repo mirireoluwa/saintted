@@ -56,6 +56,8 @@ export interface ReleaseCountdown {
   header_image_focus_y: number;
   header_video_url: string;
   header_video_file_url: string;
+  header_video_focus_mobile_x?: number;
+  header_video_focus_mobile_y?: number;
 }
 
 export interface Subscriber {
@@ -87,6 +89,8 @@ export const DEFAULT_COUNTDOWN: ReleaseCountdown = {
   header_image_focus_y: 50,
   header_video_url: "",
   header_video_file_url: "",
+  header_video_focus_mobile_x: 50,
+  header_video_focus_mobile_y: 50,
 };
 
 export interface LiveShow {

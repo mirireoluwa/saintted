@@ -6,6 +6,10 @@ type FocalPointEditorProps = {
   x: number;
   y: number;
   onChange: (x: number, y: number) => void;
+  /** `src` is a video: show its first frame and a live phone preview. */
+  video?: boolean;
+  /** Only preview the phone crop (the focus point is used on phones only). */
+  phoneOnly?: boolean;
 };
 
 const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
@@ -14,7 +18,7 @@ const clamp = (n: number) => Math.min(100, Math.max(0, Math.round(n)));
  * Crop by choosing what matters: click or drag on the picture to set the focal point,
  * and see exactly how the hero crops on a wide screen and on a phone.
  */
-export function FocalPointEditor({ src, x, y, onChange }: FocalPointEditorProps) {
+export function FocalPointEditor({ src, x, y, onChange, video = false, phoneOnly = false }: FocalPointEditorProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const dragging = useRef(false);
 
@@ -56,7 +60,20 @@ export function FocalPointEditor({ src, x, y, onChange }: FocalPointEditorProps)
         onPointerUp={() => (dragging.current = false)}
         onPointerCancel={() => (dragging.current = false)}
       >
-        <img src={src} alt="" draggable={false} />
+        {video ? (
+          <video
+            src={src}
+            muted
+            playsInline
+            preload="metadata"
+            aria-hidden
+            onLoadedMetadata={(e) => {
+              e.currentTarget.currentTime = 0.1;
+            }}
+          />
+        ) : (
+          <img src={src} alt="" draggable={false} />
+        )}
         <span className="fpe__thirds" aria-hidden />
         <span className="fpe__line fpe__line--v" style={{ left: `${x}%` }} aria-hidden />
         <span className="fpe__line fpe__line--h" style={{ top: `${y}%` }} aria-hidden />
@@ -81,12 +98,28 @@ export function FocalPointEditor({ src, x, y, onChange }: FocalPointEditorProps)
       </p>
 
       <div className="fpe__previews">
-        <figure className="fpe__prev fpe__prev--wide">
-          <span style={{ backgroundImage: `url(${src})`, backgroundPosition: `${x}% ${y}%` }} />
-          <figcaption>Wide screen</figcaption>
-        </figure>
-        <figure className="fpe__prev fpe__prev--tall">
-          <span style={{ backgroundImage: `url(${src})`, backgroundPosition: `${x}% ${y}%` }} />
+        {phoneOnly ? null : (
+          <figure className="fpe__prev fpe__prev--wide">
+            <span style={{ backgroundImage: `url(${src})`, backgroundPosition: `${x}% ${y}%` }} />
+            <figcaption>Wide screen</figcaption>
+          </figure>
+        )}
+        <figure className={`fpe__prev fpe__prev--tall${phoneOnly ? " fpe__prev--solo" : ""}`}>
+          {video ? (
+            <span>
+              <video
+                src={src}
+                muted
+                loop
+                autoPlay
+                playsInline
+                aria-hidden
+                style={{ objectPosition: `${x}% ${y}%` }}
+              />
+            </span>
+          ) : (
+            <span style={{ backgroundImage: `url(${src})`, backgroundPosition: `${x}% ${y}%` }} />
+          )}
           <figcaption>Phone</figcaption>
         </figure>
       </div>

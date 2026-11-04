@@ -11,4 +11,7 @@ export interface ReleaseCountdown {
   header_image_focus_y: number;
   header_video_url: string;
   header_video_file_url: string;
+  /** Where the hero video stays in frame on phones (0-100, % across / down). */
+  header_video_focus_mobile_x?: number;
+  header_video_focus_mobile_y?: number;
 }

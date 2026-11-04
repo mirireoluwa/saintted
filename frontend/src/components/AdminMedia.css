@@ -144,7 +144,8 @@
   touch-action: none;
   user-select: none;
 }
-.fpe__frame img {
+.fpe__frame img,
+.fpe__frame video {
   display: block;
   width: auto;
   max-width: 100%;
@@ -225,6 +226,15 @@
 .fpe__prev--wide span { aspect-ratio: 16 / 9; }
 .fpe__prev--tall { width: 5.5rem; flex: none; }
 .fpe__prev--tall span { aspect-ratio: 9 / 16; }
+.fpe__prev--solo { width: 8rem; }
+.fpe__prev span video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.fpe__prev--tall span { overflow: hidden; }
 .fpe__prev figcaption {
   margin-top: 0.4rem;
   color: var(--ink-soft);

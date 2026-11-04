@@ -30,6 +30,12 @@
   background-size: cover;
   background-repeat: no-repeat;
 }
+/* phones: keep the admin-chosen focus point in frame (desktop stays centred) */
+@media (max-width: 800px) {
+  .hero__video {
+    object-position: var(--vf-x, 50%) var(--vf-y, 50%);
+  }
+}
 .hero__video--visible {
   opacity: 1;
 }

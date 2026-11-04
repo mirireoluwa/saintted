@@ -49,6 +49,7 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
   const [headerImageUrl, setHeaderImageUrl] = useState<string | null>(null);
   const [headerVideoUrl, setHeaderVideoUrl] = useState<string | null>(null);
   const [headerImageFocus, setHeaderImageFocus] = useState({ x: 50, y: 50 });
+  const [videoFocusMobile, setVideoFocusMobile] = useState({ x: 50, y: 50 });
   const [heroPhotoVisible, setHeroPhotoVisible] = useState(false);
   const [heroVideoReady, setHeroVideoReady] = useState(false);
   const [heroVideoError, setHeroVideoError] = useState(false);
@@ -69,6 +70,7 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
         setHeaderImageUrl(img || null);
         setHeaderVideoUrl(vid || null);
         setHeaderImageFocus(cached.focus);
+        setVideoFocusMobile(cached.videoFocusMobile);
       }
       return;
     }
@@ -76,6 +78,7 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
       setHeaderImageUrl(null);
       setHeaderVideoUrl(null);
       setHeaderImageFocus({ x: 50, y: 50 });
+      setVideoFocusMobile({ x: 50, y: 50 });
       return;
     }
     const uploadedVideo = (releaseConfig.header_video_file_url || "").trim();
@@ -89,6 +92,10 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
     setHeaderImageFocus({
       x: typeof releaseConfig.header_image_focus_x === "number" ? releaseConfig.header_image_focus_x : 50,
       y: typeof releaseConfig.header_image_focus_y === "number" ? releaseConfig.header_image_focus_y : 50,
+    });
+    setVideoFocusMobile({
+      x: typeof releaseConfig.header_video_focus_mobile_x === "number" ? releaseConfig.header_video_focus_mobile_x : 50,
+      y: typeof releaseConfig.header_video_focus_mobile_y === "number" ? releaseConfig.header_video_focus_mobile_y : 50,
     });
   }, [releaseLoaded, releaseConfig]);
 
@@ -216,6 +223,7 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
           ref={heroVideoRef}
           className={`hero__video${heroVideoReady ? " hero__video--visible" : ""}`}
           src={activeVideoUrl}
+          style={{ "--vf-x": `${videoFocusMobile.x}%`, "--vf-y": `${videoFocusMobile.y}%` } as React.CSSProperties}
           autoPlay
           muted
           loop
