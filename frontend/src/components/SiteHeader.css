@@ -31,7 +31,7 @@
 .brand:hover img {
   opacity: 0.7;
 }
-/* the hero already shows the big logo, so the header one is dropped there and the nav sits on the left */
+/* the hero already shows the big logo, so the header one is dropped there */
 .site-header--overlay .brand {
   display: none;
 }
@@ -194,4 +194,14 @@
 }
 .site-header--overlay .menu-btn {
   color: #fff;
+}
+
+/* menu controls sit on the right at every size, with or without the logo beside them */
+.site-header .menu-btn {
+  margin-left: auto;
+}
+@media (min-width: 561px) {
+  .site-header .nav {
+    margin-left: auto;
+  }
 }
