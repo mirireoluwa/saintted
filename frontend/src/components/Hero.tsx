@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import type { ReleaseCountdown } from "../types/releaseCountdown";
 import type { Track } from "../types/track";
 import { trackEvent } from "../utils/analytics";
-import { readHeroCache } from "../utils/heroCache";
+import { readHeroCache, videoUrlFromCountdown } from "../utils/heroCache";
+import { optimizedVideoUrl, videoPosterUrl } from "../utils/heroVideo";
 import { resolvePublicMediaUrl } from "../utils/mediaUrl";
 import { HeroStories, useStorySlides } from "./HeroStories";
 import "./Hero.css";
@@ -47,12 +48,13 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
   const [showDesc, setShowDesc] = useState(false);
 
   const [headerImageUrl, setHeaderImageUrl] = useState<string | null>(null);
-  const [headerVideoUrl, setHeaderVideoUrl] = useState<string | null>(null);
+  // last visit's hero config, so the right video can start before the API answers
+  const [cachedHero] = useState(readHeroCache);
   const [headerImageFocus, setHeaderImageFocus] = useState({ x: 50, y: 50 });
   const [videoFocusMobile, setVideoFocusMobile] = useState({ x: 50, y: 50 });
   const [heroPhotoVisible, setHeroPhotoVisible] = useState(false);
   const [heroVideoReady, setHeroVideoReady] = useState(false);
-  const [heroVideoError, setHeroVideoError] = useState(false);
+  const [failedSrcs, setFailedSrcs] = useState<string[]>([]);
   const prevHeroMediaRef = useRef<string | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -66,9 +68,7 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
       const cached = readHeroCache();
       if (cached) {
         const img = cached.imageUrl ? resolvePublicMediaUrl(cached.imageUrl) : "";
-        const vid = cached.videoUrl ? resolvePublicMediaUrl(cached.videoUrl) : "";
         setHeaderImageUrl(img || null);
-        setHeaderVideoUrl(vid || null);
         setHeaderImageFocus(cached.focus);
         setVideoFocusMobile(cached.videoFocusMobile);
       }
@@ -76,19 +76,14 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
     }
     if (!releaseConfig) {
       setHeaderImageUrl(null);
-      setHeaderVideoUrl(null);
       setHeaderImageFocus({ x: 50, y: 50 });
       setVideoFocusMobile({ x: 50, y: 50 });
       return;
     }
-    const uploadedVideo = (releaseConfig.header_video_file_url || "").trim();
-    const customVideo = (releaseConfig.header_video_url || "").trim();
     const uploadedUrl = (releaseConfig.header_image_file_url || "").trim();
     const customUrl = (releaseConfig.header_image_url || "").trim();
     const imageUrlRaw = uploadedUrl || customUrl;
-    const videoUrlRaw = uploadedVideo || customVideo;
     setHeaderImageUrl(imageUrlRaw ? resolvePublicMediaUrl(imageUrlRaw) : null);
-    setHeaderVideoUrl(videoUrlRaw ? resolvePublicMediaUrl(videoUrlRaw) : null);
     setHeaderImageFocus({
       x: typeof releaseConfig.header_image_focus_x === "number" ? releaseConfig.header_image_focus_x : 50,
       y: typeof releaseConfig.header_image_focus_y === "number" ? releaseConfig.header_image_focus_y : 50,
@@ -99,7 +94,15 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
     });
   }, [releaseLoaded, releaseConfig]);
 
-  const activeVideoUrl = headerVideoUrl || "/hero-bg.mp4";
+  // Load the built-in video only once we know there is no uploaded one, so visitors never download both.
+  const configKnown = releaseLoaded || cachedHero !== null;
+  // (also the fallback if the config request fails)
+  const rawVideo = releaseConfig ? videoUrlFromCountdown(releaseConfig) : (cachedHero?.videoUrl ?? "");
+  const originalVideo = rawVideo ? resolvePublicMediaUrl(rawVideo) : configKnown ? "/hero-bg.mp4" : "";
+  const optimizedVideo = optimizedVideoUrl(originalVideo);
+  // if the compressed variant isn't available, fall back to the file as uploaded
+  const activeVideoUrl = [optimizedVideo, originalVideo].find((u) => u && !failedSrcs.includes(u)) ?? "";
+  const videoPoster = videoPosterUrl(originalVideo);
 
   useEffect(() => {
     const mediaKey = activeVideoUrl || headerImageUrl || "";
@@ -118,7 +121,6 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
   useEffect(() => {
     if (!activeVideoUrl) {
       setHeroVideoReady(false);
-      setHeroVideoError(false);
       return;
     }
     const el = heroVideoRef.current;
@@ -130,13 +132,12 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
       const p = el.play();
       if (p && typeof p.catch === "function") p.catch(() => {});
     };
-    const handleCanPlay = () => { setHeroVideoReady(true); setHeroVideoError(false); tryPlay(); };
-    const handlePlaying = () => { setHeroVideoReady(true); setHeroVideoError(false); };
-    const handleError = () => { setHeroVideoReady(false); setHeroVideoError(true); };
+    const handleCanPlay = () => { setHeroVideoReady(true); tryPlay(); };
+    const handlePlaying = () => { setHeroVideoReady(true); };
+    const handleError = () => { setHeroVideoReady(false); setFailedSrcs((f) => [...f, activeVideoUrl]); };
     const handleVisibility = () => { if (document.visibilityState === "visible") tryPlay(); };
 
     setHeroVideoReady(false);
-    setHeroVideoError(false);
     el.addEventListener("canplay", handleCanPlay);
     el.addEventListener("playing", handlePlaying);
     el.addEventListener("error", handleError);
@@ -217,12 +218,13 @@ export function Hero({ releaseConfig, releaseLoaded, summaryText, tracks = [], t
           aria-hidden
         />
       ) : null}
-      {activeVideoUrl && !heroVideoError ? (
+      {activeVideoUrl ? (
         <video
           key={activeVideoUrl}
           ref={heroVideoRef}
-          className={`hero__video${heroVideoReady ? " hero__video--visible" : ""}`}
+          className={`hero__video${heroVideoReady || videoPoster ? " hero__video--visible" : ""}`}
           src={activeVideoUrl}
+          poster={videoPoster || undefined}
           style={{ "--vf-x": `${videoFocusMobile.x}%`, "--vf-y": `${videoFocusMobile.y}%` } as React.CSSProperties}
           autoPlay
           muted

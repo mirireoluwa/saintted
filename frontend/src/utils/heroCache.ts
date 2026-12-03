@@ -1,7 +1,7 @@
 import type { ReleaseCountdown } from "../types/releaseCountdown";
 
 const KEY = "saintted_hero_config_v2";
-const MAX_AGE_MS = 1000 * 60 * 30;
+const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 30;
 
 type Cached = {
   imageUrl: string;
@@ -41,7 +41,7 @@ export function readHeroCache():
   | { imageUrl: string; videoUrl: string; focus: { x: number; y: number }; videoFocusMobile: { x: number; y: number } }
   | null {
   try {
-    const raw = sessionStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY);
     if (!raw) return null;
     const data = JSON.parse(raw) as Cached;
     if (
@@ -52,7 +52,7 @@ export function readHeroCache():
       return null;
     }
     if (Date.now() - data.savedAt > MAX_AGE_MS) {
-      sessionStorage.removeItem(KEY);
+      localStorage.removeItem(KEY);
       return null;
     }
     return {
@@ -72,7 +72,7 @@ export function writeHeroCache(config: ReleaseCountdown | null, fallback = ""): 
     const videoUrl = videoUrlFromCountdown(config);
     const focus = focusFrom(config);
     const payload: Cached = { imageUrl, videoUrl, focus, videoFocusMobile: videoFocusMobileFrom(config), savedAt: Date.now() };
-    sessionStorage.setItem(KEY, JSON.stringify(payload));
+    localStorage.setItem(KEY, JSON.stringify(payload));
   } catch {
     /* private mode / quota */
   }

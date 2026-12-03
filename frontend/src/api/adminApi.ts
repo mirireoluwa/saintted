@@ -1,3 +1,4 @@
+import { optimizedVideoUrl, videoPosterUrl } from "../utils/heroVideo";
 import type { Track } from "../types/track";
 import type { FeaturedVideo } from "../types/featuredVideo";
 import type { GalleryImage } from "../types/galleryImage";
@@ -263,7 +264,12 @@ export async function updateHeroHeader(payload: {
     patch.header_image_file_url = await uploadFile(payload.header_image_file, payload.onProgress);
   }
   if (payload.header_video_file) {
-    patch.header_video_file_url = await uploadFile(payload.header_video_file, payload.onProgress);
+    const videoUrl = await uploadFile(payload.header_video_file, payload.onProgress);
+    patch.header_video_file_url = videoUrl;
+    // ask Cloudinary to build the compressed version and poster now, not on a visitor's first load
+    for (const url of [optimizedVideoUrl(videoUrl), videoPosterUrl(videoUrl)]) {
+      if (url) void fetch(url, { mode: "no-cors" }).catch(() => {});
+    }
   }
 
   const res = await fetchLive("/api/admin/release-countdown", {
